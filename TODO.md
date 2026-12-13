@@ -132,31 +132,34 @@ AKTUEL TILSTAND
 - Alle runtime- og udviklingsafhængigheder er låst i uv.lock.
 - `./scripts/check.sh` kører låskontrol, Ruff, formateringskontrol, mypy og
   pytest. Ved overdragelsen bestod alle 81 tests.
-- Der findes en read-only analyse af CubeGM-kortet i
-  src/gamestick_manager/core/.
-- Der findes et read-only PBP-parserlag i `pbp.py`, `images.py` og `fat32.py`.
-  Det validerer PBP-header, læser en afgrænset `PARAM.SFO`-titel, kan hente
-  `ICON0`/`PIC1` som begrænsede bytes og validerer lokal PNG/JPEG-artwork.
-- FAT32-navnekontrol normaliserer Unicode og opdager navne, som kun adskiller
-  sig i store/små bogstaver.
-- `gamelist.py` kan læse og serialisere XML i hukommelsen med den oprindelige
-  declaration, encoding, kommentarer og ukendte CubeGM-felter bevaret.
-- `gamelist.py` kan finde en aktiv PBP-post og oprette en uafhængig deep copy
-  med nyt `gameid` og ny `.pbp`-sti uden at mutere skabelonen.
+- Kortanalysen er read-only og viser mountpoint, filsystem, ro/rw, skrivbarhed,
+  ledig plads, aktive PSX-spil og højeste globale `gameid`.
+- `pbp.py` validerer PBP-header, læser en afgrænset `PARAM.SFO`-titel og kan
+  hente `ICON0`/`PIC1` som begrænsede bytes. `DATA.PSAR` kan ikke læses gennem
+  metadata-API'en.
+- `images.py` validerer lokal PNG/JPEG-artwork. `fat32.py` normaliserer Unicode
+  og finder navne, som kun adskiller sig i store/små bogstaver.
+- `gamelist.py` kan læse og serialisere XML med den oprindelige declaration,
+  encoding, kommentarer og ukendte CubeGM-felter bevaret.
+- `gamelist.py` kan finde en aktiv PBP-post og oprette en uafhængig deep copy med
+  nyt `gameid` og ny `.pbp`-sti uden at mutere skabelonen.
 - Den manuelt indsatte testpost med `gameid 19984` og UUID-navnet
   `84efa24e-9387-4092-9876-bfde8339b2f8` er udelukket fra skabelonvalg.
-- `propose_next_game_id()` finder højeste aktive ID i alle gamelists og kræver,
-  at det matcher `fileinfo`. På det aktuelle kort foreslår den `20458`, fordi
-  både XML og `fileinfo` har `20457`.
-- `plan_game_addition()` kan kombinere skabelon, ID og metadata i en in-memory
-  post og returnere serialiserede XML-bytes samt en feltændringsoversigt.
-- `uv run gamestick-manager scan` finder monterede kort.
-- `uv run gamestick-manager scan /sti/til/kort` analyserer en bestemt sti.
-- Analysen viser mountpoint, filsystem, ro/rw, skrivbarhed, ledig plads, aktive
-  PSX-spil og højeste globale gameid.
+- `gameid.py` finder højeste aktive ID i alle gamelists og kræver, at det
+  matcher `fileinfo`. Ulæselige gamelists eller dubletter blokerer beregningen.
+- `mutation.py` kombinerer skabelon, beregnet ID og eksplicitte metadatafelter i
+  en in-memory `GameListMutationPlan` med serialiserede XML-bytes og
+  `FieldChange`-oversigt.
+- Eksisterende identitetsfelter som lokale titler, `name` og `image` skal
+  eksplicit ændres eller fjernes med `None`; gamle skabelonværdier må ikke følge
+  med til den nye post.
+- `uv run gamestick-manager scan` finder monterede kort, og
+  `uv run gamestick-manager scan /sti/til/kort` analyserer en valgt sti.
 - Der findes endnu ingen GUI, importskrivning eller PyInstaller-pakke.
 - Det undersøgte SD-kort er CubeGM med 23 gamelist.xml-filer, 15 aktive PSX-spil
   og højeste gameid 20457. Kortet var read-only og havde cirka 341 MiB ledigt.
+- XML og `fileinfo` havde begge højeste ID 20457, så den aktuelle beregning
+  foreslår 20458.
 - Kortets GBA-gamelist har en eksisterende advarsel: ét aktivt spil mangler
   gameid. Det skal rapporteres, men ikke rettes som en del af denne opgave.
 - Kortlægningen af fileinfo med to forskellige korttilstande er stadig åben,
@@ -164,18 +167,25 @@ AKTUEL TILSTAND
 
 NÆSTE OPGAVE
 
-Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Validér den planlagte XML
-efter en midlertidig skrivning til en sikker lokal teststi. Den skrevne fil skal
-parses igen, sammenlignes med den oprindelige XML og kontrolleres for den nye
-post uden at ændre SD-kortet.
+Fortsæt med afsnit 3, "XML og metadata", i TODO.md, og løs det næste åbne punkt:
+"Validér XML efter en midlertidig skrivning."
+
+Implementér en funktion, som tager en `GameListMutationPlan` og skriver
+`plan.serialized_xml` til en eksplicit, sikker lokal testfil. Filen skal oprettes
+med eksklusiv oprettelse og begrænsede rettigheder, hvorefter den læses igen med
+`load_gamelist_document()` og valideres. Brug en midlertidig mappe eller
+`tmp_path` i tests. SD-kortets `gamelist.xml` må aldrig være destinationssti.
 
 FORSLAG TIL ACCEPTKRITERIER
 
-- Den serialiserede XML kan skrives og læses igen fra en lokal teststi.
-- Den nye post og alle ændrede felter findes efter genlæsning.
-- Ukendte felter, kommentarer, declaration og encoding bevares.
-- Den oprindelige XML-fil på SD-kortet er byte-identisk.
-- Fejl ved midlertidig skrivning eller genlæsning giver en kontrolleret fejl.
+- Den serialiserede XML kan skrives og læses igen fra en lokal midlertidig sti.
+- Genlæsningen indeholder den nye post og alle ændringer fra planens
+  `FieldChange`-oversigt.
+- Ukendte felter, attributter, kommentarer, declaration og encoding bevares.
+- Den oprindelige XML-fil er byte-identisk før og efter hele operationen.
+- Den midlertidige fil fjernes efter både succes og kontrolleret fejl.
+- Manglende adgang, eksisterende destinationsfil, ugyldig XML eller uventede
+  værdier giver en kontrolleret fejl.
 - Hele `./scripts/check.sh` består.
 - Det rigtige SD-kort må kun læses. Ingen import, metadataændring, sync eller
   unmount skal gennemføres i denne opgave.
@@ -183,16 +193,20 @@ FORSLAG TIL ACCEPTKRITERIER
 SIKKERHED OG ARBEJDSMÅDE
 
 - Programmet må aldrig kræve sudo.
-- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-validering.
+- Brug `apply_patch` til redigeringer og hold ændringerne afgrænset til XML-
+  validering.
 - Start ikke GUI- eller importarbejdet, før TODO-afsnit 3 er færdigt og testet.
 - Hvis uv-cachen ikke kan skrives i sandboxen, brug eksempelvis
   UV_CACHE_DIR=/tmp/gamestick-uv-cache.
 - Opdatér relevante afkrydsninger i TODO.md og dokumentationen, når funktionalitet
   faktisk er implementeret.
+- Følg AGENTS.md: når opgaven er gennemført og testet, skal den committes straks
+  uden at vente på separat godkendelse. Hold eventuelt andet arbejde ude af
+  commit'en.
 - Hver commit skal som sidste linje indeholde præcis:
 Assisted-by: Codex (deepseek-flash)
 
-Når opgaven er gennemført, opsummer følgende: nye filer, XML-valideringens
-sikkerhedsgrænser, testresultat, eventuelle åbne metadatafelter og den naturlige
-næste TODO-opgave.
+Når opgaven er gennemført og committet, opsummer følgende: nye filer,
+XML-valideringens sikkerhedsgrænser, testresultat, eventuelle åbne metadatafelter,
+commit-hash og den naturlige næste TODO-opgave.
 ```
