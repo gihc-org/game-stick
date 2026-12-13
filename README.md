@@ -82,6 +82,7 @@ src/gamestick_manager/
     fat32.py
     gamelist.py
     fileinfo.py
+    mutation.py
     importer.py
 tests/
 packaging/
@@ -98,6 +99,8 @@ Ansvarsfordelingen skal være:
 - `fat32.py`: sammenlign destinationsnavne sikkert på FAT32.
 - `gamelist.py`: læs og opdater `gamelist.xml`.
 - `fileinfo.py`: læs og opdater CubeGM `fileinfo`.
+- `mutation.py`: kombinér skabelon, `gameid` og metadata til en in-memory
+  dry-run-plan.
 - `importer.py`: koordinér preflight, kopiering, metadata, synkronisering og
   rollback.
 
@@ -133,6 +136,12 @@ Forslaget er højeste fundne ID plus én, men kun hvis alle gamelistfiler kunne
 læses, ingen dubletter findes, og højeste XML-ID matcher `fileinfo`. Enkelte
 poster uden gyldigt `gameid` rapporteres som advarsler. Funktionen skriver intet
 til kortet.
+
+`plan_game_addition()` kombinerer PBP-skabelonen, det beregnede `gameid` og
+brugerens metadatafelter i en ny XML-post i hukommelsen. Alle eksisterende
+identitetsfelter som titler, `name` og `image` skal angives eksplicit; `None`
+fjerner feltet fra klonen. Resultatet indeholder serialiserede XML-bytes,
+feltændringer og advarsler, men `gamelist.xml` på kortet ændres ikke.
 
 ## Sikkerhedsprincipper
 

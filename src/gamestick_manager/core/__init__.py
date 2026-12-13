@@ -44,6 +44,12 @@ from gamestick_manager.core.mounts import (
     discover_card_roots,
     read_mounts,
 )
+from gamestick_manager.core.mutation import (
+    FieldChange,
+    GameListMutationError,
+    GameListMutationPlan,
+    plan_game_addition,
+)
 from gamestick_manager.core.pbp import (
     PBPError,
     PBPHeader,
@@ -64,6 +70,7 @@ __all__ = [
     "CardPaths",
     "CardValidationError",
     "Fat32NameError",
+    "FieldChange",
     "FileInfo",
     "FileInfoError",
     "GameEntry",
@@ -72,6 +79,8 @@ __all__ = [
     "GameList",
     "GameListDocument",
     "GameListError",
+    "GameListMutationError",
+    "GameListMutationPlan",
     "GameListScan",
     "GameListTemplateError",
     "ImageInfo",
@@ -97,6 +106,7 @@ __all__ = [
     "load_gamelist",
     "load_gamelist_document",
     "parse_param_sfo_title",
+    "plan_game_addition",
     "propose_next_game_id",
     "read_mounts",
     "read_pbp_artwork",

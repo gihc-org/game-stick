@@ -47,7 +47,7 @@ Førsteversion er færdig når et gyldigt PSX PBP-spil kan:
 - [x] Læs `gamelist.xml` med kommentarer og encoding bevaret.
 - [x] Brug en eksisterende PBP-post som skabelon for nye poster.
 - [x] Beregn nyt globalt `gameid` uden dubletter.
-- [ ] Generér XML-ændringen i hukommelsen først.
+- [x] Generér XML-ændringen i hukommelsen først.
 - [ ] Validér XML efter en midlertidig skrivning.
 - [ ] Lav tidsstemplet backup uden at overskrive eksisterende backups.
 - [ ] Implementér kontrolleret opdatering af `fileinfo`.
@@ -131,7 +131,7 @@ AKTUEL TILSTAND
 - Projektet bruger Python 3.13, PySide6 Essentials/Qt6 og uv.
 - Alle runtime- og udviklingsafhængigheder er låst i uv.lock.
 - `./scripts/check.sh` kører låskontrol, Ruff, formateringskontrol, mypy og
-  pytest. Ved overdragelsen bestod alle 75 tests.
+  pytest. Ved overdragelsen bestod alle 81 tests.
 - Der findes en read-only analyse af CubeGM-kortet i
   src/gamestick_manager/core/.
 - Der findes et read-only PBP-parserlag i `pbp.py`, `images.py` og `fat32.py`.
@@ -148,6 +148,8 @@ AKTUEL TILSTAND
 - `propose_next_game_id()` finder højeste aktive ID i alle gamelists og kræver,
   at det matcher `fileinfo`. På det aktuelle kort foreslår den `20458`, fordi
   både XML og `fileinfo` har `20457`.
+- `plan_game_addition()` kan kombinere skabelon, ID og metadata i en in-memory
+  post og returnere serialiserede XML-bytes samt en feltændringsoversigt.
 - `uv run gamestick-manager scan` finder monterede kort.
 - `uv run gamestick-manager scan /sti/til/kort` analyserer en bestemt sti.
 - Analysen viser mountpoint, filsystem, ro/rw, skrivbarhed, ledig plads, aktive
@@ -162,19 +164,18 @@ AKTUEL TILSTAND
 
 NÆSTE OPGAVE
 
-Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Implementér genereringen af
-den komplette XML-ændring i hukommelsen. Kombinér PBP-skabelonen, det beregnede
-`gameid` og brugerens titel-/billedfelter i en ny post uden at skrive til kortet.
-Funktionen skal kunne returnere de serialiserede bytes og en tydelig oversigt
-over ændrede felter til dry-run.
+Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Validér den planlagte XML
+efter en midlertidig skrivning til en sikker lokal teststi. Den skrevne fil skal
+parses igen, sammenlignes med den oprindelige XML og kontrolleres for den nye
+post uden at ændre SD-kortet.
 
 FORSLAG TIL ACCEPTKRITERIER
 
-- En ny XML-post oprettes udelukkende i hukommelsen.
-- `gameid`, sti og metadata er synlige i ændringsoversigten.
+- Den serialiserede XML kan skrives og læses igen fra en lokal teststi.
+- Den nye post og alle ændrede felter findes efter genlæsning.
 - Ukendte felter, kommentarer, declaration og encoding bevares.
-- Den eksisterende skabelonpost muteres ikke.
-- Funktionen skriver ikke `gamelist.xml` til kortet.
+- Den oprindelige XML-fil på SD-kortet er byte-identisk.
+- Fejl ved midlertidig skrivning eller genlæsning giver en kontrolleret fejl.
 - Hele `./scripts/check.sh` består.
 - Det rigtige SD-kort må kun læses. Ingen import, metadataændring, sync eller
   unmount skal gennemføres i denne opgave.
@@ -182,7 +183,7 @@ FORSLAG TIL ACCEPTKRITERIER
 SIKKERHED OG ARBEJDSMÅDE
 
 - Programmet må aldrig kræve sudo.
-- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-mutation.
+- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-validering.
 - Start ikke GUI- eller importarbejdet, før TODO-afsnit 3 er færdigt og testet.
 - Hvis uv-cachen ikke kan skrives i sandboxen, brug eksempelvis
   UV_CACHE_DIR=/tmp/gamestick-uv-cache.
@@ -191,7 +192,7 @@ SIKKERHED OG ARBEJDSMÅDE
 - Hver commit skal som sidste linje indeholde præcis:
 Assisted-by: Codex (deepseek-flash)
 
-Når opgaven er gennemført, opsummer følgende: nye filer, XML-ændringens
+Når opgaven er gennemført, opsummer følgende: nye filer, XML-valideringens
 sikkerhedsgrænser, testresultat, eventuelle åbne metadatafelter og den naturlige
 næste TODO-opgave.
 ```

@@ -240,7 +240,7 @@ def clone_game_from_template(
     *,
     game_id: int,
     path: str,
-    field_values: Mapping[str, str] | None = None,
+    field_values: Mapping[str, str | None] | None = None,
 ) -> etree._Element:
     """Deep-copy a game template and replace only explicitly supplied fields."""
     if template.tag != "game":
@@ -265,12 +265,17 @@ def clone_game_from_template(
 
     clone = deepcopy(template)
     for tag, value in (("gameid", str(game_id)), ("path", new_path), *updates.items()):
-        if not isinstance(value, str):
-            raise GameListTemplateError(f"Value for <{tag}> must be a string")
+        if value is not None and not isinstance(value, str):
+            raise GameListTemplateError(f"Value for <{tag}> must be a string or None")
         element = _direct_child(clone, tag)
         if element is None:
+            if value is None:
+                continue
             raise GameListTemplateError(f"PBP template has no <{tag}> field")
-        element.text = value
+        if value is None:
+            clone.remove(element)
+        else:
+            element.text = value
     return clone
 
 
@@ -279,7 +284,7 @@ def append_game_from_template(
     *,
     game_id: int,
     path: str,
-    field_values: Mapping[str, str] | None = None,
+    field_values: Mapping[str, str | None] | None = None,
     excluded_game_ids: Collection[int] = MANUAL_TEST_GAME_IDS,
 ) -> etree._Element:
     """Append a new independent PBP game clone to an in-memory gamelist."""
