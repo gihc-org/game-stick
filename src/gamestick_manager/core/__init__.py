@@ -13,6 +13,11 @@ from gamestick_manager.core.fat32 import (
     find_fat32_name_collision,
 )
 from gamestick_manager.core.fileinfo import FileInfo, FileInfoError, load_fileinfo
+from gamestick_manager.core.gameid import (
+    GameIdError,
+    GameIdProposal,
+    propose_next_game_id,
+)
 from gamestick_manager.core.gamelist import (
     MANUAL_TEST_GAME_IDS,
     GameEntry,
@@ -62,6 +67,8 @@ __all__ = [
     "FileInfo",
     "FileInfoError",
     "GameEntry",
+    "GameIdError",
+    "GameIdProposal",
     "GameList",
     "GameListDocument",
     "GameListError",
@@ -90,6 +97,7 @@ __all__ = [
     "load_gamelist",
     "load_gamelist_document",
     "parse_param_sfo_title",
+    "propose_next_game_id",
     "read_mounts",
     "read_pbp_artwork",
     "read_pbp_header",

@@ -76,6 +76,7 @@ src/gamestick_manager/
   ui/
   core/
     card.py
+    gameid.py
     pbp.py
     images.py
     fat32.py
@@ -90,6 +91,7 @@ Ansvarsfordelingen skal være:
 
 - `ui/`: Qt-widgets og brugerdialoger. Ingen direkte filmanipulation.
 - `card.py`: find monteret kort, kontrollér skrivbarhed og ledig plads.
+- `gameid.py`: foreslå et nyt globalt `gameid`, når XML og `fileinfo` stemmer.
 - `pbp.py`: valider PBP-header og udtræk eventuel titel/artwork med afgrænsede
   læsninger.
 - `images.py`: validér lokal PNG/JPEG-artwork uafhængigt af kortoperationer.
@@ -125,6 +127,12 @@ Den manuelt indsatte testpost `gameid 19984`
 (`84efa24e-9387-4092-9876-bfde8339b2f8`) er som standard udelukket fra
 skabelonvalg. `MANUAL_TEST_GAME_IDS` gør udelukkelsen synlig, og API’et accepterer
 en alternativ eksklusionsliste.
+
+`propose_next_game_id()` læser alle aktive gamelists og `cubegm/fileinfo`.
+Forslaget er højeste fundne ID plus én, men kun hvis alle gamelistfiler kunne
+læses, ingen dubletter findes, og højeste XML-ID matcher `fileinfo`. Enkelte
+poster uden gyldigt `gameid` rapporteres som advarsler. Funktionen skriver intet
+til kortet.
 
 ## Sikkerhedsprincipper
 

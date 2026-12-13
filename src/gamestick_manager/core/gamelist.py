@@ -79,6 +79,7 @@ class GameListScan:
     """Summary of all gamelists below one card root."""
 
     files_read: int
+    failed_files: int
     active_games: int
     max_game_id: int | None
     duplicate_game_ids: tuple[int, ...]
@@ -299,6 +300,7 @@ def append_game_from_template(
 def scan_game_lists(root: Path) -> GameListScan:
     """Scan all gamelists under ``root`` without retaining their game entries."""
     files_read = 0
+    failed_files = 0
     active_games = 0
     max_game_id: int | None = None
     seen_ids: set[int] = set()
@@ -309,6 +311,7 @@ def scan_game_lists(root: Path) -> GameListScan:
         try:
             gamelist = load_gamelist(path)
         except GameListError as exc:
+            failed_files += 1
             problems.append(str(exc))
             continue
 
@@ -326,6 +329,7 @@ def scan_game_lists(root: Path) -> GameListScan:
 
     return GameListScan(
         files_read=files_read,
+        failed_files=failed_files,
         active_games=active_games,
         max_game_id=max_game_id,
         duplicate_game_ids=tuple(sorted(duplicate_ids)),
