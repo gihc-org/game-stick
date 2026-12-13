@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-gamestick-manager = "gamestick_manager.__main__:main"
+gamestick-manager = "gamestick_manager.cli:main"
 
 [dependency-groups]
 dev = [

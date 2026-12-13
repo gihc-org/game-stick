@@ -23,13 +23,13 @@ Førsteversion er færdig når et gyldigt PSX PBP-spil kan:
 
 ## 1. Read-only kortanalyse
 
-- [ ] Implementér kortfund via mountinformation og manuelt mappevalg.
-- [ ] Validér `roms/psx/gamelist.xml` og `cubegm/fileinfo`.
-- [ ] Vis filsystem, mountpoint, ledig plads og `ro`/`rw`.
-- [ ] Læs de aktive PSX-poster uden at ændre kortet.
-- [ ] Læs højeste globale `gameid` på tværs af alle `gamelist.xml`-filer.
+- [x] Implementér kortfund via mountinformation og manuelt mappevalg.
+- [x] Validér `roms/psx/gamelist.xml` og `cubegm/fileinfo`.
+- [x] Vis filsystem, mountpoint, ledig plads og `ro`/`rw`.
+- [x] Læs de aktive PSX-poster uden at ændre kortet.
+- [x] Læs højeste globale `gameid` på tværs af alle `gamelist.xml`-filer.
 - [ ] Kortlæg `fileinfo`-formatet med mindst to forskellige korttilstande.
-- [ ] Tilføj tydelig fejlvisning ved read-only, fuldt eller ukendt kort.
+- [x] Tilføj tydelig fejlvisning ved read-only, fuldt eller ukendt kort.
 
 ## 2. Fil- og formatparsing
 

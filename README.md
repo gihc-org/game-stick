@@ -3,8 +3,8 @@
 En lille Linux-desktopapp til at importere PlayStation-spil i PBP-format til en
 GameStick/CubeGM SD-kort.
 
-Projektgrundlaget er etableret. Der findes endnu ikke en GUI eller funktionel
-import.
+Projektet har en read-only kortanalyse. GUI og import er endnu ikke
+implementeret.
 
 ## Første mål
 
@@ -50,10 +50,16 @@ Projektet bruger Python 3.13 og `uv`. Afhængighederne låses præcist i
 uv sync --locked
 ./scripts/check.sh
 uv run gamestick-manager --version
+uv run gamestick-manager scan
+uv run gamestick-manager scan /media/<bruger>/<label>
 ```
 
 `scripts/check.sh` kontrollerer låsen og kører Ruff, mypy og pytest. Den samme
 kommando bruges af CI.
+
+`scan` finder og inspicerer monterede CubeGM-kort uden at ændre dem. Kommandoen
+viser mountpoint, filsystem, read-only-status, ledig plads, PSX-spil og højeste
+globale `gameid`.
 
 ## Kodestruktur
 

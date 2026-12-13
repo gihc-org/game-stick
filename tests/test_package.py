@@ -8,7 +8,7 @@ from gamestick_manager.__main__ import main
 
 def test_main_runs(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
-    assert "ready for development" in capsys.readouterr().out
+    assert "usage: gamestick-manager" in capsys.readouterr().out
 
 
 def test_version_output(capsys: pytest.CaptureFixture[str]) -> None:
