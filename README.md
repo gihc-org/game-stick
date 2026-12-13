@@ -1,0 +1,113 @@
+# GameStick ROM Manager
+
+En lille Linux-desktopapp til at importere PlayStation-spil i PBP-format til en
+GameStick/CubeGM SD-kort.
+
+Projektet er i planlægningsfasen. Der findes endnu ingen applikationskode.
+
+## Første mål
+
+Brugeren skal kunne:
+
+1. vælge eller få fundet et monteret GameStick SD-kort,
+2. kontrollere at kortet er skrivbart og har plads nok,
+3. vælge en eller flere `.pbp`-filer,
+4. kontrollere titel og eventuelt spillogo,
+5. se hvad importen vil ændre, før der skrives noget,
+6. importere spillet sikkert til `roms/psx/`,
+7. opdatere frontendens metadata uden at ødelægge eksisterende spil,
+8. få besked når alle data er synkroniseret og kortet kan tages ud.
+
+## Ikke en del af første version
+
+- Konvertering af cue/bin til PBP eller ISO.
+- Import af andre konsolformater end PlayStation PBP.
+- Download af spil eller coverbilleder fra internettet.
+- Redigering af spil, der allerede ligger på kortet.
+- Automatisk sletning eller "oprydning" på SD-kortet.
+- Cloud-synkronisering eller samling på tværs af flere computere.
+
+## Valgt teknologi
+
+- Python 3.13 som udviklingsbaseline.
+- PySide6/Qt6 til GUI.
+- `lxml` til XML, med kommentarer og encoding bevaret.
+- `pytest` til automatiske tests.
+- PyInstaller `--onedir` som primær distributionsform.
+- AppImage kan senere tilbydes som sekundær pakkeform.
+
+Flatpak er fravalgt i første omgang. Appen skal have direkte adgang til et
+flytbart medie, og den begrænsede sikkerhedsgevinst opvejer ikke kompleksiteten
+med filsystemrettigheder, portals og UDisks.
+
+## Foreslået kodestruktur
+
+Strukturen oprettes først, når implementeringen begynder:
+
+```text
+src/gamestick_manager/
+  __main__.py
+  app.py
+  ui/
+  core/
+    card.py
+    pbp.py
+    gamelist.py
+    fileinfo.py
+    importer.py
+tests/
+packaging/
+```
+
+Ansvarsfordelingen skal være:
+
+- `ui/`: Qt-widgets og brugerdialoger. Ingen direkte filmanipulation.
+- `card.py`: find monteret kort, kontrollér skrivbarhed og ledig plads.
+- `pbp.py`: valider PBP-header og udtræk eventuel titel/artwork.
+- `gamelist.py`: læs og opdater `gamelist.xml`.
+- `fileinfo.py`: læs og opdater CubeGM `fileinfo`.
+- `importer.py`: koordinér preflight, kopiering, metadata, synkronisering og
+  rollback.
+
+## Sikkerhedsprincipper
+
+- Appen kører som den indloggede bruger og må aldrig kræve `sudo`.
+- Import skal altid have en read-only analyse og en bekræftelsesdialog.
+- Eksisterende metadata skal sikkerhedskopieres med tidsstempel.
+- Filkopiering skal ske til en midlertidig fil og først derefter omdøbes.
+- Antallet af spil og tildelte ID'er skal kontrolleres på tværs af alle
+  `gamelist.xml`-filer.
+- Ukendte CubeGM-felter og XML-kommentarer skal bevares.
+- En fejl under import skal forsøge rollback og må ikke efterlade et aktivt
+  metadataelement, der peger på en manglende fil.
+- Appen må først melde "kortet kan tages ud", når relevante data er
+  synkroniseret.
+
+Se [PLAN.md](PLAN.md) for teknisk plan og [TODO.md](TODO.md) for den konkrete
+implementeringsrækkefølge.
+
+## Observeret SD-kort
+
+Følgende blev undersøgt 13. december 2026:
+
+- mountpoint: `/media/kristiannj/78DA-3AB5`
+- filsystem: `vfat`
+- størrelse: 15 GB
+- ledig plads: cirka 341 MB
+- aktuel mountstatus: read-only
+- frontend: CubeGM
+- PSX-spil: 15 aktive poster i `roms/psx/gamelist.xml`
+- PSX-logoer: blanding af PNG og JPEG samt forskellige opløsninger
+
+Dette er et øjebliksbillede. Appen skal altid kontrollere den aktuelle tilstand
+og må ikke hardcode mountpoint, ledig plads eller read-only-status.
+
+## Kildemateriale
+
+De oprindelige samtaler er bevaret som reference:
+
+- [gamestick-rom-manager-samtale.md](gamestick-rom-manager-samtale.md)
+- [ps1-bin-cue-conversion-chat.md](ps1-bin-cue-conversion-chat.md)
+
+Konklusionerne i `PLAN.md` bygger på observationer fra det konkrete SD-kort og
+har forrang over generelle EmulationStation-antagelser i samtalerne.
