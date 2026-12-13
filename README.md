@@ -3,8 +3,8 @@
 En lille Linux-desktopapp til at importere PlayStation-spil i PBP-format til en
 GameStick/CubeGM SD-kort.
 
-Projektet har en read-only kortanalyse. GUI og import er endnu ikke
-implementeret.
+Projektet har en read-only kortanalyse og et read-only PBP-parserlag. GUI,
+SD-kortskrivning og import er endnu ikke implementeret.
 
 ## Første mål
 
@@ -77,6 +77,8 @@ src/gamestick_manager/
   core/
     card.py
     pbp.py
+    images.py
+    fat32.py
     gamelist.py
     fileinfo.py
     importer.py
@@ -88,11 +90,26 @@ Ansvarsfordelingen skal være:
 
 - `ui/`: Qt-widgets og brugerdialoger. Ingen direkte filmanipulation.
 - `card.py`: find monteret kort, kontrollér skrivbarhed og ledig plads.
-- `pbp.py`: valider PBP-header og udtræk eventuel titel/artwork.
+- `pbp.py`: valider PBP-header og udtræk eventuel titel/artwork med afgrænsede
+  læsninger.
+- `images.py`: validér lokal PNG/JPEG-artwork uafhængigt af kortoperationer.
+- `fat32.py`: sammenlign destinationsnavne sikkert på FAT32.
 - `gamelist.py`: læs og opdater `gamelist.xml`.
 - `fileinfo.py`: læs og opdater CubeGM `fileinfo`.
 - `importer.py`: koordinér preflight, kopiering, metadata, synkronisering og
   rollback.
+
+## PBP-metadata
+
+PBP-parseren kontrollerer filendelse og signaturen `00 50 42 50`, læser kun
+den 40-byte store header og accepterer kun monotone sektionsoffsets inden for
+filens størrelse. `PARAM.SFO` er begrænset til 4 MiB, `ICON0`/`PIC1` til
+16 MiB, og `DATA.PSAR` kan ikke læses gennem metadata-API'en. En gyldig
+`TITLE` bruges som titelforslag; ellers bruges filnavnet med en advarsel.
+
+Valgt artwork skal være PNG eller JPEG, matche filendelsen og kunne dekodes af
+Qt. FAT32-navnekontrol normaliserer Unicode og opdager navne, som kun adskiller
+sig i store/små bogstaver. Disse kontroller skriver ikke til SD-kortet.
 
 ## Sikkerhedsprincipper
 

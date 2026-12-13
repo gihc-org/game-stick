@@ -1,8 +1,8 @@
 # Start på en ny maskine
 
 Denne guide beskriver den nuværende kildebaserede version. Programmet har en
-read-only kortanalyse og en CLI, men endnu ingen GUI eller selvstændig
-PyInstaller-pakke.
+read-only kortanalyse, et read-only PBP-parserlag og en CLI, men endnu ingen
+GUI, SD-kortskrivning eller selvstændig PyInstaller-pakke.
 
 ## Forudsætninger
 
