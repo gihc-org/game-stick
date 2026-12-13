@@ -2,23 +2,44 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 from lxml import etree
 
-_XML_PARSER = etree.XMLParser(
-    remove_comments=False,
-    resolve_entities=False,
-    no_network=True,
-    load_dtd=False,
-    huge_tree=False,
-    recover=False,
+MAX_GAMELIST_BYTES = 16 * 1024 * 1024
+_XML_DECLARATION = re.compile(
+    rb"^(?P<declaration><\?xml\s+[^>]*\?>)(?P<separator>[ \t\r\n]*)",
 )
 
 
 class GameListError(ValueError):
     """Raised when a gamelist cannot be read safely."""
+
+
+@dataclass(slots=True)
+class GameListDocument:
+    """Editable XML tree with enough source information for a safe round-trip."""
+
+    source: Path
+    tree: etree._ElementTree
+    encoding: str
+    xml_declaration: bytes | None
+    declaration_separator: bytes
+    bom: bytes
+
+    def to_bytes(self) -> bytes:
+        """Serialize in memory using the source declaration and encoding."""
+        body = etree.tostring(
+            self.tree,
+            encoding=self.encoding,
+            xml_declaration=False,
+        )
+        if self.xml_declaration is None:
+            return self.bom + body
+        return self.bom + self.xml_declaration + self.declaration_separator + body
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,16 +104,64 @@ def _display_title(
     return title.strip() or None
 
 
-def load_gamelist(path: Path) -> GameList:
-    """Load one gamelist and return only active game entries."""
+def _new_xml_parser() -> etree.XMLParser:
+    return etree.XMLParser(
+        remove_comments=False,
+        remove_blank_text=False,
+        resolve_entities=False,
+        no_network=True,
+        load_dtd=False,
+        huge_tree=False,
+        recover=False,
+        strip_cdata=False,
+    )
+
+
+def _source_declaration(raw: bytes) -> tuple[bytes, bytes | None, bytes]:
+    bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+    declaration_start = len(bom)
+    match = _XML_DECLARATION.match(raw, declaration_start)
+    if match is None:
+        return bom, None, b""
+    return bom, match.group("declaration"), match.group("separator")
+
+
+def load_gamelist_document(path: Path) -> GameListDocument:
+    """Read a gamelist without discarding comments, fields, or source encoding."""
     try:
-        document = etree.parse(str(path), parser=_XML_PARSER)
-    except (OSError, etree.XMLSyntaxError) as exc:
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_GAMELIST_BYTES + 1)
+    except OSError as exc:
+        raise GameListError(f"Could not read {path}: {exc}") from exc
+    if len(raw) > MAX_GAMELIST_BYTES:
+        raise GameListError(
+            f"Could not parse {path}: file exceeds {MAX_GAMELIST_BYTES} bytes"
+        )
+
+    try:
+        tree = etree.parse(BytesIO(raw), parser=_new_xml_parser())
+    except etree.XMLSyntaxError as exc:
         raise GameListError(f"Could not parse {path}: {exc}") from exc
 
-    root = document.getroot()
+    root = tree.getroot()
     if root.tag != "gameList":
         raise GameListError(f"Unexpected root element in {path}: {root.tag!r}")
+
+    bom, declaration, separator = _source_declaration(raw)
+    return GameListDocument(
+        source=path,
+        tree=tree,
+        encoding=tree.docinfo.encoding or "UTF-8",
+        xml_declaration=declaration,
+        declaration_separator=separator,
+        bom=bom,
+    )
+
+
+def load_gamelist(path: Path) -> GameList:
+    """Load one gamelist and return only active game entries."""
+    document = load_gamelist_document(path)
+    root = document.tree.getroot()
 
     entries: list[GameEntry] = []
     problems: list[str] = []

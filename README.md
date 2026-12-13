@@ -111,6 +111,11 @@ Valgt artwork skal være PNG eller JPEG, matche filendelsen og kunne dekodes af
 Qt. FAT32-navnekontrol normaliserer Unicode og opdager navne, som kun adskiller
 sig i store/små bogstaver. Disse kontroller skriver ikke til SD-kortet.
 
+`load_gamelist_document()` læser `gamelist.xml` med eksterne entiteter og
+netværksadgang deaktiveret. Dokumenttræet bevarer kommentarer og ukendte felter.
+Ved serialisering i hukommelsen gendannes den oprindelige XML-declaration,
+declarationens encoding og eventuel UTF-8 BOM. Intet skrives til filen.
+
 ## Sikkerhedsprincipper
 
 - Appen kører som den indloggede bruger og må aldrig kræve `sudo`.

@@ -16,9 +16,11 @@ from gamestick_manager.core.fileinfo import FileInfo, FileInfoError, load_filein
 from gamestick_manager.core.gamelist import (
     GameEntry,
     GameList,
+    GameListDocument,
     GameListError,
     GameListScan,
     load_gamelist,
+    load_gamelist_document,
     scan_game_lists,
 )
 from gamestick_manager.core.images import (
@@ -55,6 +57,7 @@ __all__ = [
     "FileInfoError",
     "GameEntry",
     "GameList",
+    "GameListDocument",
     "GameListError",
     "GameListScan",
     "ImageInfo",
@@ -75,6 +78,7 @@ __all__ = [
     "inspect_pbp",
     "load_fileinfo",
     "load_gamelist",
+    "load_gamelist_document",
     "parse_param_sfo_title",
     "read_mounts",
     "read_pbp_artwork",

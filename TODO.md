@@ -44,7 +44,7 @@ Førsteversion er færdig når et gyldigt PSX PBP-spil kan:
 
 ## 3. XML og metadata
 
-- [ ] Læs `gamelist.xml` med kommentarer og encoding bevaret.
+- [x] Læs `gamelist.xml` med kommentarer og encoding bevaret.
 - [ ] Brug en eksisterende PBP-post som skabelon for nye poster.
 - [ ] Beregn nyt globalt `gameid` uden dubletter.
 - [ ] Generér XML-ændringen i hukommelsen først.
@@ -131,7 +131,7 @@ AKTUEL TILSTAND
 - Projektet bruger Python 3.13, PySide6 Essentials/Qt6 og uv.
 - Alle runtime- og udviklingsafhængigheder er låst i uv.lock.
 - `./scripts/check.sh` kører låskontrol, Ruff, formateringskontrol, mypy og
-  pytest. Ved overdragelsen bestod alle 54 tests.
+  pytest. Ved overdragelsen bestod alle 58 tests.
 - Der findes en read-only analyse af CubeGM-kortet i
   src/gamestick_manager/core/.
 - Der findes et read-only PBP-parserlag i `pbp.py`, `images.py` og `fat32.py`.
@@ -139,6 +139,8 @@ AKTUEL TILSTAND
   `ICON0`/`PIC1` som begrænsede bytes og validerer lokal PNG/JPEG-artwork.
 - FAT32-navnekontrol normaliserer Unicode og opdager navne, som kun adskiller
   sig i store/små bogstaver.
+- `gamelist.py` kan læse og serialisere XML i hukommelsen med den oprindelige
+  declaration, encoding, kommentarer og ukendte CubeGM-felter bevaret.
 - `uv run gamestick-manager scan` finder monterede kort.
 - `uv run gamestick-manager scan /sti/til/kort` analyserer en bestemt sti.
 - Analysen viser mountpoint, filsystem, ro/rw, skrivbarhed, ledig plads, aktive
@@ -153,17 +155,18 @@ AKTUEL TILSTAND
 
 NÆSTE OPGAVE
 
-Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Begynd med sikker læsning af
-`gamelist.xml`, så XML-kommentarer, encoding, XML-declaration og ukendte
-CubeGM-felter kan bevares gennem en senere redigering. Hold ændringen read-only og
-adskil XML-transformation fra SD-kortskrivning.
+Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Implementér en in-memory
+skabelonfunktion, som finder en eksisterende aktiv PSX PBP-post og kan oprette en
+ny post i dokumenttræet uden at mutere den eksisterende post. Bevar ukendte
+felter og kommentarer, og adskil XML-transformationen fra SD-kortskrivning.
 
 FORSLAG TIL ACCEPTKRITERIER
 
-- XML med kommentarer, UTF-8 og en anden deklareret encoding kan læses uden tab.
-- Ukendte elementer og attributter bevares.
-- En read-only round-trip ændrer ikke XML-declaration eller encoding.
-- Ugyldig XML giver en kontrolleret fejl uden at skrive filer.
+- En eksisterende aktiv PBP-post kan findes som skabelon.
+- En ny post kan oprettes i hukommelsen uden at ændre skabelonposten.
+- Ukendte elementer, attributter og kommentarer bevares.
+- XML-declaration og encoding ændres ikke.
+- Ugyldig eller manglende PBP-skabelon giver en kontrolleret fejl uden at skrive.
 - Hele `./scripts/check.sh` består.
 - Det rigtige SD-kort må kun læses. Ingen import, metadataændring, sync eller
   unmount skal gennemføres i denne opgave.
@@ -171,7 +174,7 @@ FORSLAG TIL ACCEPTKRITERIER
 SIKKERHED OG ARBEJDSMÅDE
 
 - Programmet må aldrig kræve sudo.
-- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-læsning.
+- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-skabeloner.
 - Start ikke GUI- eller importarbejdet, før TODO-afsnit 3 er færdigt og testet.
 - Hvis uv-cachen ikke kan skrives i sandboxen, brug eksempelvis
   UV_CACHE_DIR=/tmp/gamestick-uv-cache.
@@ -180,7 +183,7 @@ SIKKERHED OG ARBEJDSMÅDE
 - Hver commit skal som sidste linje indeholde præcis:
 Assisted-by: Codex (deepseek-flash)
 
-Når opgaven er gennemført, opsummer følgende: nye filer, XML-bevaringsevne,
-testresultat, eventuelle åbne encoding-spørgsmål og den naturlige næste
-TODO-opgave.
+Når opgaven er gennemført, opsummer følgende: nye filer, skabelonens
+bevaringsadfærd, testresultat, eventuelle åbne CubeGM-felter og den naturlige
+næste TODO-opgave.
 ```
