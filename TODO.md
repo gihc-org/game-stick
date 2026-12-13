@@ -45,7 +45,7 @@ Førsteversion er færdig når et gyldigt PSX PBP-spil kan:
 ## 3. XML og metadata
 
 - [x] Læs `gamelist.xml` med kommentarer og encoding bevaret.
-- [ ] Brug en eksisterende PBP-post som skabelon for nye poster.
+- [x] Brug en eksisterende PBP-post som skabelon for nye poster.
 - [ ] Beregn nyt globalt `gameid` uden dubletter.
 - [ ] Generér XML-ændringen i hukommelsen først.
 - [ ] Validér XML efter en midlertidig skrivning.
@@ -131,7 +131,7 @@ AKTUEL TILSTAND
 - Projektet bruger Python 3.13, PySide6 Essentials/Qt6 og uv.
 - Alle runtime- og udviklingsafhængigheder er låst i uv.lock.
 - `./scripts/check.sh` kører låskontrol, Ruff, formateringskontrol, mypy og
-  pytest. Ved overdragelsen bestod alle 58 tests.
+  pytest. Ved overdragelsen bestod alle 66 tests.
 - Der findes en read-only analyse af CubeGM-kortet i
   src/gamestick_manager/core/.
 - Der findes et read-only PBP-parserlag i `pbp.py`, `images.py` og `fat32.py`.
@@ -141,6 +141,10 @@ AKTUEL TILSTAND
   sig i store/små bogstaver.
 - `gamelist.py` kan læse og serialisere XML i hukommelsen med den oprindelige
   declaration, encoding, kommentarer og ukendte CubeGM-felter bevaret.
+- `gamelist.py` kan finde en aktiv PBP-post og oprette en uafhængig deep copy
+  med nyt `gameid` og ny `.pbp`-sti uden at mutere skabelonen.
+- Den manuelt indsatte testpost med `gameid 19984` og UUID-navnet
+  `84efa24e-9387-4092-9876-bfde8339b2f8` er udelukket fra skabelonvalg.
 - `uv run gamestick-manager scan` finder monterede kort.
 - `uv run gamestick-manager scan /sti/til/kort` analyserer en bestemt sti.
 - Analysen viser mountpoint, filsystem, ro/rw, skrivbarhed, ledig plads, aktive
@@ -155,18 +159,19 @@ AKTUEL TILSTAND
 
 NÆSTE OPGAVE
 
-Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Implementér en in-memory
-skabelonfunktion, som finder en eksisterende aktiv PSX PBP-post og kan oprette en
-ny post i dokumenttræet uden at mutere den eksisterende post. Bevar ukendte
-felter og kommentarer, og adskil XML-transformationen fra SD-kortskrivning.
+Fortsæt med afsnit 3, "XML og metadata", i TODO.md. Implementér beregning af et
+nyt globalt `gameid` uden dubletter. Funktionen skal læse alle aktive poster i
+alle `gamelist.xml`-filer, sammenligne med `fileinfo` og returnere et forslag
+eller en kontrolleret fejl, hvis grundlaget er tvetydigt. Den må ikke skrive til
+kortet.
 
 FORSLAG TIL ACCEPTKRITERIER
 
-- En eksisterende aktiv PBP-post kan findes som skabelon.
-- En ny post kan oprettes i hukommelsen uden at ændre skabelonposten.
-- Ukendte elementer, attributter og kommentarer bevares.
-- XML-declaration og encoding ændres ikke.
-- Ugyldig eller manglende PBP-skabelon giver en kontrolleret fejl uden at skrive.
+- Højeste eksisterende `gameid` findes på tværs af alle aktive poster.
+- Forslaget er højeste ID plus én og kolliderer ikke med nogen aktiv post.
+- Uoverensstemmelse med `fileinfo` giver en kontrolleret fejl.
+- Ugyldige eller manglende IDs behandles uden at gætte.
+- Funktionen skriver ikke til kortet.
 - Hele `./scripts/check.sh` består.
 - Det rigtige SD-kort må kun læses. Ingen import, metadataændring, sync eller
   unmount skal gennemføres i denne opgave.
@@ -174,7 +179,7 @@ FORSLAG TIL ACCEPTKRITERIER
 SIKKERHED OG ARBEJDSMÅDE
 
 - Programmet må aldrig kræve sudo.
-- Brug apply_patch til redigeringer og hold ændringerne afgrænset til XML-skabeloner.
+- Brug apply_patch til redigeringer og hold ændringerne afgrænset til ID-beregning.
 - Start ikke GUI- eller importarbejdet, før TODO-afsnit 3 er færdigt og testet.
 - Hvis uv-cachen ikke kan skrives i sandboxen, brug eksempelvis
   UV_CACHE_DIR=/tmp/gamestick-uv-cache.
@@ -183,7 +188,7 @@ SIKKERHED OG ARBEJDSMÅDE
 - Hver commit skal som sidste linje indeholde præcis:
 Assisted-by: Codex (deepseek-flash)
 
-Når opgaven er gennemført, opsummer følgende: nye filer, skabelonens
-bevaringsadfærd, testresultat, eventuelle åbne CubeGM-felter og den naturlige
-næste TODO-opgave.
+Når opgaven er gennemført, opsummer følgende: nye filer, ID-beregningens
+sikkerhedsgrænser, testresultat, eventuelle åbne `fileinfo`-spørgsmål og den
+naturlige næste TODO-opgave.
 ```

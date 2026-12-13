@@ -14,11 +14,16 @@ from gamestick_manager.core.fat32 import (
 )
 from gamestick_manager.core.fileinfo import FileInfo, FileInfoError, load_fileinfo
 from gamestick_manager.core.gamelist import (
+    MANUAL_TEST_GAME_IDS,
     GameEntry,
     GameList,
     GameListDocument,
     GameListError,
     GameListScan,
+    GameListTemplateError,
+    append_game_from_template,
+    clone_game_from_template,
+    find_pbp_game_template,
     load_gamelist,
     load_gamelist_document,
     scan_game_lists,
@@ -49,6 +54,7 @@ from gamestick_manager.core.pbp import (
 )
 
 __all__ = [
+    "MANUAL_TEST_GAME_IDS",
     "CardAnalysis",
     "CardPaths",
     "CardValidationError",
@@ -60,6 +66,7 @@ __all__ = [
     "GameListDocument",
     "GameListError",
     "GameListScan",
+    "GameListTemplateError",
     "ImageInfo",
     "ImageValidationError",
     "MountInfo",
@@ -71,10 +78,13 @@ __all__ = [
     "PBPSectionName",
     "SFOError",
     "analyze_card",
+    "append_game_from_template",
+    "clone_game_from_template",
     "discover_card_roots",
     "discover_cards",
     "fat32_name_key",
     "find_fat32_name_collision",
+    "find_pbp_game_template",
     "inspect_pbp",
     "load_fileinfo",
     "load_gamelist",

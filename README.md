@@ -116,6 +116,16 @@ netværksadgang deaktiveret. Dokumenttræet bevarer kommentarer og ukendte felte
 Ved serialisering i hukommelsen gendannes den oprindelige XML-declaration,
 declarationens encoding og eventuel UTF-8 BOM. Intet skrives til filen.
 
+`append_game_from_template()` finder den første aktive `.pbp`-post og laver en
+uafhængig deep copy med et nyt numerisk `gameid` og en ny `.pbp`-sti. Kun
+eksplicit angivne, eksisterende felter ændres. Ukendte felter, attributter og
+kommentarer bevares, og skabelonposten muteres ikke.
+
+Den manuelt indsatte testpost `gameid 19984`
+(`84efa24e-9387-4092-9876-bfde8339b2f8`) er som standard udelukket fra
+skabelonvalg. `MANUAL_TEST_GAME_IDS` gør udelukkelsen synlig, og API’et accepterer
+en alternativ eksklusionsliste.
+
 ## Sikkerhedsprincipper
 
 - Appen kører som den indloggede bruger og må aldrig kræve `sudo`.

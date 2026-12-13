@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Mapping
+from copy import deepcopy
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -10,6 +12,7 @@ from pathlib import Path
 from lxml import etree
 
 MAX_GAMELIST_BYTES = 16 * 1024 * 1024
+MANUAL_TEST_GAME_IDS = frozenset({19984})
 _XML_DECLARATION = re.compile(
     rb"^(?P<declaration><\?xml\s+[^>]*\?>)(?P<separator>[ \t\r\n]*)",
 )
@@ -17,6 +20,10 @@ _XML_DECLARATION = re.compile(
 
 class GameListError(ValueError):
     """Raised when a gamelist cannot be read safely."""
+
+
+class GameListTemplateError(GameListError):
+    """Raised when a new game cannot be created from a PBP template."""
 
 
 @dataclass(slots=True)
@@ -78,11 +85,18 @@ class GameListScan:
     problems: tuple[str, ...]
 
 
+def _direct_child(element: etree._Element, tag: str) -> etree._Element | None:
+    for child in element:
+        if child.tag == tag:
+            return child
+    return None
+
+
 def _element_text(element: etree._Element, tag: str) -> str | None:
-    value = element.findtext(tag)
-    if value is None:
+    child = _direct_child(element, tag)
+    if child is None or child.text is None:
         return None
-    stripped = value.strip()
+    stripped = child.text.strip()
     return stripped or None
 
 
@@ -195,6 +209,91 @@ def load_gamelist(path: Path) -> GameList:
         )
 
     return GameList(source=path, entries=tuple(entries), problems=tuple(problems))
+
+
+def find_pbp_game_template(
+    document: GameListDocument,
+    *,
+    excluded_game_ids: Collection[int] = MANUAL_TEST_GAME_IDS,
+) -> etree._Element:
+    """Return the first active game entry whose path has a PBP extension."""
+    root = document.tree.getroot()
+    for game in root.findall("game"):
+        raw_game_id = _element_text(game, "gameid")
+        try:
+            game_id = int(raw_game_id) if raw_game_id is not None else None
+        except ValueError:
+            game_id = None
+        if game_id is None or game_id in excluded_game_ids:
+            continue
+        path = _element_text(game, "path")
+        if path is not None and path.casefold().endswith(".pbp"):
+            return game
+    raise GameListTemplateError(
+        f"No active PBP game is available as a template in {document.source}"
+    )
+
+
+def clone_game_from_template(
+    template: etree._Element,
+    *,
+    game_id: int,
+    path: str,
+    field_values: Mapping[str, str] | None = None,
+) -> etree._Element:
+    """Deep-copy a game template and replace only explicitly supplied fields."""
+    if template.tag != "game":
+        raise GameListTemplateError(
+            f"Template must be a game element: {template.tag!r}"
+        )
+    if isinstance(game_id, bool) or game_id < 0:
+        raise GameListTemplateError(f"Invalid game ID: {game_id!r}")
+
+    new_path = path.strip()
+    if not new_path or not new_path.casefold().endswith(".pbp"):
+        raise GameListTemplateError(f"New game path must end in .pbp: {path!r}")
+    template_path = _element_text(template, "path")
+    if template_path is not None and template_path.casefold() == new_path.casefold():
+        raise GameListTemplateError(f"New game path is unchanged: {new_path!r}")
+
+    updates = dict(field_values or {})
+    reserved = {"gameid", "path"}.intersection(updates)
+    if reserved:
+        joined = ", ".join(sorted(reserved))
+        raise GameListTemplateError(f"Reserved field(s) passed as updates: {joined}")
+
+    clone = deepcopy(template)
+    for tag, value in (("gameid", str(game_id)), ("path", new_path), *updates.items()):
+        if not isinstance(value, str):
+            raise GameListTemplateError(f"Value for <{tag}> must be a string")
+        element = _direct_child(clone, tag)
+        if element is None:
+            raise GameListTemplateError(f"PBP template has no <{tag}> field")
+        element.text = value
+    return clone
+
+
+def append_game_from_template(
+    document: GameListDocument,
+    *,
+    game_id: int,
+    path: str,
+    field_values: Mapping[str, str] | None = None,
+    excluded_game_ids: Collection[int] = MANUAL_TEST_GAME_IDS,
+) -> etree._Element:
+    """Append a new independent PBP game clone to an in-memory gamelist."""
+    template = find_pbp_game_template(
+        document,
+        excluded_game_ids=excluded_game_ids,
+    )
+    clone = clone_game_from_template(
+        template,
+        game_id=game_id,
+        path=path,
+        field_values=field_values,
+    )
+    document.tree.getroot().append(clone)
+    return clone
 
 
 def scan_game_lists(root: Path) -> GameListScan:
