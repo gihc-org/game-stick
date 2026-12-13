@@ -18,8 +18,8 @@ Førsteversion er færdig når et gyldigt PSX PBP-spil kan:
 - [x] Afgræns førsteversion til PBP-import.
 - [x] Dokumentér CubeGM-kortets observerede struktur.
 - [x] Dokumentér sikkerheds- og rollbackkrav.
-- [ ] Opret Python-projekt med `pyproject.toml` og fastlåste versioner.
-- [ ] Tilføj `pytest`, lint og simpel CI/check-kommando.
+- [x] Opret Python-projekt med `pyproject.toml` og fastlåste versioner.
+- [x] Tilføj `pytest`, lint og simpel CI/check-kommando.
 
 ## 1. Read-only kortanalyse
 

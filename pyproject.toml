@@ -1,0 +1,50 @@
+[project]
+name = "gamestick-manager"
+version = "0.1.0"
+description = "Safe PBP importer for CubeGM-based GameStick SD cards"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "lxml>=6.0,<7",
+    "PySide6-Essentials>=6.9,<7",
+]
+
+[project.scripts]
+gamestick-manager = "gamestick_manager.__main__:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<2",
+    "pytest>=8.3,<10",
+    "pytest-qt>=4.4,<5",
+    "ruff>=0.11,<1",
+    "types-lxml>=2025.1",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gamestick_manager"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+src = ["src", "tests"]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "RUF", "SIM", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src"]
+mypy_path = "src"

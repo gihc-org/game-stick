@@ -3,7 +3,8 @@
 En lille Linux-desktopapp til at importere PlayStation-spil i PBP-format til en
 GameStick/CubeGM SD-kort.
 
-Projektet er i planlægningsfasen. Der findes endnu ingen applikationskode.
+Projektgrundlaget er etableret. Der findes endnu ikke en GUI eller funktionel
+import.
 
 ## Første mål
 
@@ -40,9 +41,24 @@ Flatpak er fravalgt i første omgang. Appen skal have direkte adgang til et
 flytbart medie, og den begrænsede sikkerhedsgevinst opvejer ikke kompleksiteten
 med filsystemrettigheder, portals og UDisks.
 
-## Foreslået kodestruktur
+## Udviklingsmiljø
 
-Strukturen oprettes først, når implementeringen begynder:
+Projektet bruger Python 3.13 og `uv`. Afhængighederne låses præcist i
+`uv.lock`.
+
+```bash
+uv sync --locked
+./scripts/check.sh
+uv run gamestick-manager --version
+```
+
+`scripts/check.sh` kontrollerer låsen og kører Ruff, mypy og pytest. Den samme
+kommando bruges af CI.
+
+## Kodestruktur
+
+Følgende er den planlagte målstruktur. Kataloger og moduler oprettes, efterhånden
+som de får et ansvar:
 
 ```text
 src/gamestick_manager/
