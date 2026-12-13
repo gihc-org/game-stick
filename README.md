@@ -46,6 +46,9 @@ med filsystemrettigheder, portals og UDisks.
 Projektet bruger Python 3.13 og `uv`. Afhængighederne låses præcist i
 `uv.lock`.
 
+Se [DEVELOPMENT.md](DEVELOPMENT.md) for installation og første opstart på en ny
+Debian/Ubuntu-maskine.
+
 ```bash
 uv sync --locked
 ./scripts/check.sh
